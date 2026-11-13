@@ -1,0 +1,63 @@
+# =====================================================================
+#  PROFILE — Taha
+#  Copy this file for a friend (e.g. profiles/sam.yaml) and change it.
+# =====================================================================
+name: Taha
+home:
+  town: Oldham
+  postcode: ""        # your postcode (kept off GitHub in your own profile)
+# Places that count as Greater Manchester (boosted for tech / high-value roles)
+greater_manchester: [Manchester, Salford, Oldham, Rochdale, Bury, Bolton, Wigan, Stockport, Trafford,
+  Tameside, Ashton-under-Lyne, Altrincham, Sale, Stretford, Middleton, Hyde, Stalybridge, Cheadle,
+  Wilmslow, Media City, MediaCityUK, Old Trafford, Eccles, Swinton, Prestwich, Heywood, Denton]
+
+qualifications:
+  - MSc Cyber Security, Threat Intelligence and Forensics, University of Salford (2026)
+  - BSc Business & IT
+
+# Daily searches (what Furas looks for every morning)
+daily_searches:
+  - graduate cyber security
+  - cyber security analyst
+  - SOC analyst
+  - threat intelligence analyst
+  - digital forensics
+  - incident response analyst
+  - GRC analyst
+  - information security analyst
+  - junior penetration tester
+  - cloud security
+  - IT support analyst
+  - graduate IT
+  - cyber security internship
+  - technology graduate internship
+
+# Role groups: words in the job TITLE that show what kind of role it is.
+# The first groups are your main targets and score highest.
+role_groups:
+  Threat intelligence: [threat intelligence, cti, threat analyst, intelligence analyst, threat hunter]
+  SOC: [soc, security operations, cyber security analyst, cybersecurity analyst, security analyst, cyber analyst]
+  Forensics / incident response: [forensic, incident response, dfir, incident responder]
+  GRC: [grc, governance, compliance, information security officer, iso 27001, cyber risk, information security analyst]
+  Pen testing: [penetration test, pen test, pentest, ethical hack, red team, offensive security]
+  Cloud / engineering security: [cloud security, security engineer, devsecops, application security, appsec]
+  Cyber (general): [cyber, information security, infosec, security]
+  IT / tech: [it support, service desk, help desk, helpdesk, technical support, systems administrator, network,
+    infrastructure, cloud, developer, software engineer, data analyst, business analyst, it analyst,
+    it graduate, technology graduate, devops, it technician, it engineer]
+main_groups: [Threat intelligence, SOC, Forensics / incident response, GRC, Pen testing, Cloud / engineering security]
+
+# Skills from your degree and CV (found in job descriptions = better match)
+skills: [threat intelligence, mitre att&ck, siem, splunk, sentinel, wireshark, nmap, kali, forensic,
+  autopsy, volatility, incident response, malware analysis, osint, risk assessment, iso 27001, nist,
+  python, linux, active directory, vulnerability, phishing, edr, firewall, network security]
+
+# Level words
+entry_words: [graduate, junior, entry level, entry-level, trainee, apprentice, associate, intern, placement, early careers]
+# A senior title caps the score at Low — unless the title is also graduate / entry level (e.g. "Graduate Lead Developer")
+senior_words: [senior, sr, staff, lead, team leader, principal, head, head of, manager, director, architect, chief,
+  ciso, biso, cto, cio, vp, distinguished]
+
+# Everyday roles you might also want (searched only on request, or add to daily_searches)
+everyday_roles: [receptionist, administrator, customer service, retail assistant, warehouse operative,
+  sales assistant, call centre, data entry, office assistant]

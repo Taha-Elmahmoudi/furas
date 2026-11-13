@@ -1,0 +1,29 @@
+# Ledger — plan: docs/plans/2026-11-02-furas-phase1.md
+Ruling: no git repo; progress tracked here instead of commits — user hasn't asked for git — cost if wrong: no history
+Task 1: complete (tests: pytest tests/test_models.py -> 2 passed)
+Task 2: complete (tests: pytest tests/test_sources.py -> 5 passed)
+Task 2: Ruling: watchlist trimmed to feeds that answer (Darktrace, Cleo not on these systems) and 7 added — cost if wrong: some employers missed, editable in config
+Task 3: complete (tests: pytest tests/test_enrich.py -> 5 passed)
+Task 3: Ruling: physical-security titles (guard, SIA, CCTV) are not tech unless they say cyber/IT — avoids 'security' false matches — cost if wrong: a few physical roles misfiled
+Task 4: complete (pytest tests/test_score.py -> 6 passed)
+Task 5: complete (pytest tests/test_store_sheet.py -> 4 passed)
+Task 6: Ruling: alerts.py written before its test was run (TDD order slip); test written and passing after — cost if wrong: none found
+Task 6: Ruling: New York matched 'York' and Lever country ignored — fixed with tests; 'staff/sr/vp' added as senior words
+Task 6: Ruling: career-page employers skip Companies House (short brand names matched wrong companies, e.g. Elastic -> a recruiter) — cost if wrong: no CH facts for those 13 employers
+Task 6: complete (pytest -> 26 passed; full run with career pages + CH OK; launcher role search OK)
+Final review: self-review (no subagent tool) — found & fixed Reed details lost on merged duplicates (not covered by a test: needs a Reed key)
+Phase 2 step 1 (2026-11-09): Adzuna + Reed keys live; first real run 1132 jobs in 6m47s (cached re-run ~1 min)
+Step 1 fixes from real data (34 tests pass): contract day/hourly rates no longer count as high pay; paid training-course adverts (title, "course fees"/"job guarantee" wording, config training_providers) -25; same advert in 3+ towns collapses to one row (1132 -> 727 rows); Reed day rates shown as /day; Reed detail calls 150 -> 300
+Ruling: bands retuned to Strong 60 / Good 45 / Stretch 30 after the first real run (top score was 68, so 70 gave 0 Strong) — cost if wrong: too many or too few Strong alerts, one line in score.py
+Gov/internships + new employers (2026-11-09, 45 tests pass): NHS Jobs search_xml source; daily searches + "cyber security internship", "technology graduate internship"; "may be for current students only" flag (-15); career pages + Pinpoint (NCC), SmartRecruiters (AJ Bell), Workable (Bridewell), Workday x10 (POST /wday/cxs list + cached detail pages, search_suffix "United Kingdom" for global sites); config-only adds Auto Trader, THG, Matillion, Sophos; cyber: true employers count non-sales roles as cyber; NHS clinical "forensic" roles excluded. Real run: 1237 jobs, 28 Strong; career pages 78 -> 294; first Workday run ~9.5 min, cached runs seconds.
+Ruling: Workday detail pages capped (40, 60 for global sites) and cached 72h to stay polite — cost if wrong: a few UK roles missed at big employers
+Oracle Recruiting Cloud reader (2026-11-09, 47 tests): Co-op + Bank of England via recruitingCEJobRequisitions (URL built by hand so the finder's ; , = survive) + capped cached detail calls for town/closing date/pay. SuccessFactors (EY, BT, BBC, HSBC, QinetiQ): robots.txt disallows /services/ (RSS + JSON API) -> plan a sitemap + job-page reader instead.
+Teamtailor jobs.json reader (Pentest People/Worknest Secure) + WordPress jobs API reader (BAE: filters UK x cyber/security/IT/consulting and UK x graduate/placement/internship); 'business development' counted as non-tech for cyber: true employers. 49 tests; real run 1252 jobs, 30 Strong, 24 career-page employers. KPMG skipped (robots.txt blocks all but page 1): use email alerts. Next: one sitemap + job-page reader for SuccessFactors (EY, BT, BBC, HSBC, QinetiQ; /services/ is robots-disallowed) and Kroll (__NEXT_DATA__).
+Inbox import (2026-11-09, built by a subagent, reviewed): importer.py reads inbox/*.json|*.csv on daily runs, merged before dedupe, files moved to inbox/done/ after the workbook is written; bad files are skipped and left in place. 56 tests. E2E check with a sample Indeed file: the duplicate merged as 'Reed + Indeed', the new job was scored, the file was archived; the job memory and workbook were restored afterwards. Indeed sweep = project skill .claude/skills/indeed-sweep (user-triggered only; the connector is beta and its terms are unclear on automation). Live connector test pending a new session.
+
+## 2026-11-12: Fable review (claude.ai) applied
+- Rulings adopted: apply before building; step 7 split (fact extraction with quoted evidence first, rules keep scoring; documents later, from a "fact bank" of real experience); step 6 before step 4; ghost jobs rank lower + labelled, never dropped; SQLite becomes the single record (step 8), Excel/Telegram/Sheet are views; Telegram starts with plain messages, buttons later; park friends' profiles and Phase 3.
+- Built (3 parallel agents + follow-up): disqualifier caps (students-only / 5+ yrs / senior titles / must-already-hold clearance -> Low; 3-4 yrs -> Stretch max); clearance_held vs obtainable + uk_nationality extraction; zero-job warnings per source and per career page into run_info["warnings"]; same-source different-id postings stay apart unless wording identical; career-page apply link wins on merge; labels.py export/check for hand-labelled ground truth. 78 tests.
+- Checked, no change needed: launchd keys (run_daily.sh sources ~/.zshrc); store never marks jobs closed; dissertation wording was wrong only in the overview doc (fixed).
+- Run after: 1,326 jobs, 31 Strong; Co-op BISO no longer Strong.
+- Open: "Encrytpedge Labs" internships x4 at Strong 73-76 flagged contract: suspect, a step-4 case. "Executive Strategist" (CrowdStrike) Strong 62: senior-word gap; leave to labelling.

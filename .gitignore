@@ -1,0 +1,17 @@
+# Python
+.venv/
+__pycache__/
+.pytest_cache/
+*.pyc
+.DS_Store
+
+# Personal data and run output: stays on this Mac only
+profiles/*
+!profiles/example.yaml
+*.sqlite
+output/
+inbox/*
+!inbox/README.txt
+labels/
+run_daily.sh
+.env

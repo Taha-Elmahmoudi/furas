@@ -1,0 +1,91 @@
+{
+ "id": "bc6a25ee-9fd4-4f4d-ac4c-8da1fb9096a0",
+ "title": "Executive Assistant",
+ "department": "GTM",
+ "team": "GTM",
+ "employmentType": "FullTime",
+ "location": "United States - Boston Office",
+ "shouldDisplayCompensationOnJobPostings": true,
+ "secondaryLocations": [],
+ "publishedAt": "2026-10-23T01:04:52.128+00:00",
+ "isListed": true,
+ "isRemote": true,
+ "workplaceType": "Hybrid",
+ "address": {
+  "postalAddress": {
+   "postalCode": "02110",
+   "addressRegion": "Massachusetts",
+   "streetAddress": "100 Summer St, FL. 7",
+   "addressCountry": "United States",
+   "addressLocality": "Boston"
+  }
+ },
+ "jobUrl": "https://jobs.ashbyhq.com/snyk/bc6a25ee-9fd4-4f4d-ac4c-8da1fb9096a0",
+ "applyUrl": "https://jobs.ashbyhq.com/snyk/bc6a25ee-9fd4-4f4d-ac4c-8da1fb9096a0/application",
+ "descriptionHtml": "<h2><strong>Unleash AI Innovators, Securely</strong></h2><p style=\"min-height:1.5em\">Software is being rewritten in real time. AI agents are starting to write more code than humans do, at a speed no security team has ever had to match, and that single shift is opening up the biggest opportunity our industry has seen in a decade. We're not bracing for it, we're building the company that owns it.</p><p style=\"min-height:1.5em\">Snyk is building the next generation security platform where security isn't a set of tools people operate.  It's a team of security agents working alongside your engineers",
+ "descriptionPlain": "UNLEASH AI INNOVATORS, SECURELY\n\nSoftware is being rewritten in real time. AI agents are starting to write more code than humans do, at a speed no security team has ever had to match, and that single shift is opening up the biggest opportunity our industry has seen in a decade. We're not bracing for it, we're building the company that owns it.\n\nSnyk is building the next generation security platform where security isn't a set of tools people operate.  It's a team of security agents working alongside your engineers, finding, fixing, and governing risk at the speed software is now built. These ag",
+ "compensation": {
+  "compensationTierSummary": "$98K \u2013 $123K \u2022 Offers Equity \u2022 Offers Bonus",
+  "scrapeableCompensationSalarySummary": "$98K - $123K",
+  "compensationTiers": [
+   {
+    "id": "96427e5a-6388-4bcb-846b-565a22c8d599",
+    "tierSummary": "$98K \u2013 $123K \u2022 Offers Equity \u2022 Offers Bonus",
+    "title": null,
+    "additionalInformation": null,
+    "components": [
+     {
+      "id": "adf1cc0c-8fb9-404b-b2de-1e6b092510a6",
+      "summary": "$98K \u2013 $123K",
+      "compensationType": "Salary",
+      "interval": "1 YEAR",
+      "currencyCode": "USD",
+      "minValue": 98000,
+      "maxValue": 123000
+     },
+     {
+      "id": "e92460aa-1be8-412b-adb0-2e5f56de3f43",
+      "summary": "Offers Equity",
+      "compensationType": "EquityCashValue",
+      "interval": "1 YEAR",
+      "currencyCode": "USD",
+      "minValue": null,
+      "maxValue": null
+     },
+     {
+      "id": "56427d03-2938-42d2-a6d3-aaaae84da01d",
+      "summary": "Offers Bonus",
+      "compensationType": "Bonus",
+      "interval": "1 YEAR",
+      "currencyCode": "USD",
+      "minValue": null,
+      "maxValue": null
+     }
+    ]
+   }
+  ],
+  "summaryComponents": [
+   {
+    "compensationType": "Salary",
+    "interval": "1 YEAR",
+    "currencyCode": "USD",
+    "minValue": 98000,
+    "maxValue": 123000
+   },
+   {
+    "compensationType": "EquityCashValue",
+    "interval": "1 YEAR",
+    "currencyCode": "USD",
+    "minValue": null,
+    "maxValue": null
+   },
+   {
+    "compensationType": "Bonus",
+    "interval": "1 YEAR",
+    "currencyCode": "USD",
+    "minValue": null,
+    "maxValue": null
+   }
+  ]
+ }
+}

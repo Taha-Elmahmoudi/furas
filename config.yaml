@@ -1,0 +1,93 @@
+# =====================================================================
+#  FURAS — SETTINGS
+#  Easiest: double-click Run_Furas.command.  Lines starting with # are notes.
+#  API keys are NOT kept here: they live in ~/.zshrc as
+#    export ADZUNA_APP_ID="..."   export ADZUNA_APP_KEY="..."
+#    export REED_API_KEY="..."    export CH_API_KEY="..."
+# =====================================================================
+
+profile: profiles/taha.yaml        # whose job hunt (friends = more files in profiles/)
+output_folder: output
+
+adzuna:                            # free key: developer.adzuna.com
+  enabled: true
+  results_per_search: 100          # per search term (50 per page)
+  max_days_old: 14
+reed:                              # free key: reed.co.uk/developers/jobseeker
+  enabled: true
+  results_per_search: 100
+  max_detail_calls: 300            # full descriptions fetched per run (cached)
+companies_house:                   # same free key as the LVS tool
+  enabled: true
+  max_lookups: 300                 # employers checked per run (cached)
+nhs_jobs:                          # NHS Jobs' public search feed (no key needed)
+  enabled: true
+  results_per_search: 50
+
+# Career pages checked directly (often the earliest postings).
+# type: greenhouse | lever | ashby | pinpoint | smartrecruiters | workable   token: the company's name in that system
+# type: workday  tenant / wd / site from the jobs link: https://<tenant>.<wd>.myworkdayjobs.com/<site>
+#   (Workday is searched for cyber, security, SOC, graduate and IT support; max_details caps job pages read;
+#    search_suffix: United Kingdom narrows a global employer's search to its UK jobs)
+# cyber: true = a cyber security specialist: its roles count as cyber unless clearly sales, finance, HR etc.
+career_pages:
+  - {employer: Monzo, type: greenhouse, token: monzo}
+  - {employer: Deliveroo, type: greenhouse, token: deliveroo}
+  - {employer: Wise, type: greenhouse, token: wise}
+  - {employer: Gymshark, type: greenhouse, token: gymshark}        # Solihull (Birmingham)
+  - {employer: Cloudflare, type: greenhouse, token: cloudflare}
+  - {employer: Elastic, type: greenhouse, token: elastic}
+  - {employer: Datadog, type: greenhouse, token: datadog}
+  - {employer: GitLab, type: greenhouse, token: gitlab}
+  - {employer: Okta, type: greenhouse, token: okta}
+  - {employer: Palantir, type: lever, token: palantir}
+  - {employer: Snyk, type: ashby, token: snyk}
+  - {employer: Synthesia, type: ashby, token: synthesia}
+  - {employer: Multiverse, type: ashby, token: multiverse}         # apprenticeships
+  - {employer: Auto Trader, type: greenhouse, token: autotrader}   # Manchester
+  - {employer: THG, type: greenhouse, token: thehutgroup}          # Manchester
+  - {employer: Matillion, type: lever, token: matillion}           # Manchester
+  - {employer: Sophos, type: ashby, token: sophos, cyber: true}                 # includes Secureworks
+  - {employer: NCC Group, type: pinpoint, token: nccgroup, cyber: true}         # Manchester HQ
+  - {employer: AJ Bell, type: smartrecruiters, token: AJBell1}     # Manchester
+  - {employer: Bridewell, type: workable, token: bridewell, cyber: true}
+  - {employer: Lloyds Banking Group, type: workday, tenant: lbg, wd: wd3, site: LBG_Careers}
+  - {employer: Lloyds Banking Group, type: workday, tenant: lbg, wd: wd3, site: Graduate_careers}
+  - {employer: Barclays, type: workday, tenant: barclays, wd: wd3, site: External_Career_Site_Barclays}
+  - {employer: PwC, type: workday, tenant: pwc, wd: wd3, site: CRM_Experienced_Careers_Site}
+  - {employer: Accenture, type: workday, tenant: accenture, wd: wd103, site: AccentureCareers, max_details: 60, search_suffix: United Kingdom}  # incl. CyberCX
+  - {employer: Darktrace, type: workday, tenant: darktrace, wd: wd3, site: DarktaceExternal, search_suffix: United Kingdom, cyber: true}   # sic: Workday's spelling
+  - {employer: CrowdStrike, type: workday, tenant: crowdstrike, wd: wd5, site: crowdstrikecareers, max_details: 60, search_suffix: United Kingdom, cyber: true}
+  - {employer: Thales, type: workday, tenant: thales, wd: wd3, site: Careers, max_details: 60, search_suffix: United Kingdom}
+  - {employer: Leonardo, type: workday, tenant: leonardocompany, wd: wd3, site: LeonardoCareerSite, search_suffix: United Kingdom}
+  - {employer: Sky, type: workday, tenant: sky, wd: wd3, site: sky_careers}
+  - {employer: Co-op, type: oracle, host: hcnq.fa.em2.oraclecloud.com, site: CX}                    # Manchester HQ
+  - {employer: Bank of England, type: oracle, host: eoff.fa.em1.ukg.oraclecloud.com, site: CX_1001}
+  # type: oracle  host / site from the job links: https://<host>/hcmUI/CandidateExperience/en/sites/<site>/job/...
+  - {employer: Pentest People, type: teamtailor, host: securecareers.worknest.com, cyber: true}   # now Worknest Secure
+  # BAE: country 38 = UK; area-of-work 305 cyber, 256 security, 221 IT, 264 consulting;
+  #      level-of-experience 286 graduates, 310 placements, 311 summer internships, 326 degree apprenticeship
+  - employer: BAE Systems
+    type: wordpress
+    base: https://jobsearch.baesystems.com
+    filters:
+      - {country: 38, area-of-work: "305,256,221,264"}
+      - {country: 38, level-of-experience: "286,310,311,326"}
+  # Add more: find the company's jobs page; if the link contains boards.greenhouse.io/<token>,
+  # jobs.lever.co/<token> or jobs.ashbyhq.com/<token>, add a line like the ones above.
+  # Check the jobs really are that company's: Workable and Lever answer for almost any token.
+
+# Employers treated as "well-known" (bigger boost, relocation flag)
+well_known_employers: [BAE Systems, GCHQ, NCSC, MI5, MI6, Ministry of Defence, Thales, Leonardo,
+  QinetiQ, Raytheon, Lockheed Martin, Airbus, Rolls-Royce, BT, Vodafone, Sky, IBM, Microsoft,
+  Google, Amazon, AWS, Accenture, Deloitte, PwC, EY, KPMG, Capgemini, CGI, Atos, Fujitsu, Sopra Steria,
+  NCC Group, Darktrace, Sophos, Barclays, HSBC, Lloyds, NatWest, Santander, JPMorgan, Goldman Sachs,
+  Bank of England, Auto Trader, The Hut Group, THG, Booking.com, BBC, Co-op, AstraZeneca,
+  Monzo, Revolut, Wise, Starling, Deliveroo, Gymshark, Kroll, Secureworks, CrowdStrike, Palo Alto Networks]
+
+# Training companies whose "jobs" are paid courses (scored much lower, never hidden)
+training_providers: [Netcom Training, Netcom Online Learning, ITOL Recruit, IT Online Learning]
+
+alerts:
+  enabled: true
+  max_per_run: 5
