@@ -27,3 +27,21 @@ Inbox import (2026-11-09, built by a subagent, reviewed): importer.py reads inbo
 - Checked, no change needed: launchd keys (run_daily.sh sources ~/.zshrc); store never marks jobs closed; dissertation wording was wrong only in the overview doc (fixed).
 - Run after: 1,326 jobs, 31 Strong; Co-op BISO no longer Strong.
 - Open: "Encrytpedge Labs" internships x4 at Strong 73-76 flagged contract: suspect, a step-4 case. "Executive Strategist" (CrowdStrike) Strong 62: senior-word gap; leave to labelling.
+
+## 2026-11-13: Step 2 done (daily schedule)
+- Project moved from ~/Desktop/Furas to ~/Furas: macOS blocked the launch agent from reading Desktop ("Operation not permitted"). User chose the move over giving bash Full Disk Access.
+- Schedule installed (com.furas.daily, 07:00), test-triggered via launchctl: full run 1,336 jobs, 216 new, 41 Strong, no source warnings. Took ~18 min with expired caches (career pages ~8.5 min).
+- .venv script shebangs repointed to the new path.
+
+## 2026-11-15: Market tab
+- New: market.py (Adzuna history / histogram / top_companies per role x area, cached a week), insights.py (daily job_snapshots table in .furas.sqlite + 30-day summary: skills, certs, salary by role type, graduate median, employer 7-day trend), itjobswatch.py (ITJobsWatch summary stats per role/skill, UK + North West; CC BY-NC-SA 4.0, personal use, attributed; robots.txt allows /jobs/). Market tab in sheet.py; wired into daily runs only. 101 tests.
+- ITJobsWatch URL quirks: area "north west" (space), skills use site spellings (CompTIA SecurityPlus, Azure Sentinel); skill pages label jobs "Permanent jobs citing X".
+- First real run: graduate median (own data) GBP 36,500 from 161 jobs; ITJobsWatch SOC Analyst UK median 55k (+29%), 147 jobs vs 48 last year.
+
+## 2026-11-16: Coverage check + search fixes
+- Coverage measured: Adzuna 77% of title-matching ads (208/270, 14 days); Reed Manchester 15mi relevant titles 51% (39/76); Indeed connector spot check 0/4 (Trupanion, bet365, Interactive Investor, Capita); connector returns only 1-3 results per search.
+- Causes: 100 cap per search; broad "cloud security" any-word noise (2/37 caught); UK-wide-only searches crowd out local jobs; missing titles.
+- Built (2 parallel agents, reviewed): results_per_search 250 (Adzuna + Reed); adzuna.title_only_terms [cloud security]; furas.search_plan() adds a local pass near profile local_search_where (Manchester) on daily runs; 4 new daily_searches (cyber security engineer, service desk analyst, 1st line support, vulnerability analyst); sources.API_CALLS counter logged at end of run. 113 tests.
+- Open: re-measure coverage after the next real run; watch Adzuna free-tier quota (~250/day, approximate) in the log line.
+- Scoring fixes from the iProov job (Strong 65 despite "2-3 years"): Adzuna gives a ~500-char snippet, so years were never seen. Fixed: Job.snippet_only (Adzuna description ending in an ellipsis) caps at 59 / Good with a "full advert not read" note, cleared when merged with a full-text copy; _remote needs a working-pattern phrase in long text ("secure remote onboarding" gave +12); pay figures under 10 dropped (Adzuna "£0-£5" showed as £5/hr); job_key strips a trailing "at <employer>"; a "UK"-only copy merges into the single real-town copy of the same employer + title when from another site or same wording. 122 tests. Replay of the real iProov adverts: one row, Waterloo, £40-45k, Stretch 40 (before employer bonuses).
+- Efficiency review fixes: Reed full adverts fetched target roles first (furas.reed_detail_order) and max_detail_calls now caps NEW requests only (Net.has checks the cache); Reed search results start snippet_only and are capped at Good until the full advert is read. Replay on today's data: tech Reed jobs with the full advert 298 -> 525 of 525. NHS Jobs results that are neither tech nor graduate are dropped before the slow steps (furas.drop_off_target_nhs; 435 of 700 raw results today); daily runs only. Tests use profiles/example.yaml so a fresh checkout passes (128 + 1 skipped without the personal profile). 129 tests.

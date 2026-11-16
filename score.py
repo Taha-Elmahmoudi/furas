@@ -111,6 +111,8 @@ def score_jobs(jobs: list[Job], profile: dict, today: date) -> None:
             s -= 2; miss.append("SC clearance (usually needs ~5 years UK residency)")
         if r.get("years") and r["years"] >= 3:      # 3-4 years: Stretch at most; 5+: Low
             caps.append((29 if r["years"] >= 5 else 44, f"asks for {r['years']}+ years' experience"))
+        if j.snippet_only:                          # Adzuna-only: experience / clearance asked may be further down
+            caps.append((59, "full advert not read (the job board only shows the start): check experience asked"))
         if r.get("students_only"):
             caps.append((29, "for current students only (you've graduated)"))
         if r.get("uk_nationality"):                 # probably fine, residency length unknown: no cap, just flag it

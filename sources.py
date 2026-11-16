@@ -29,6 +29,10 @@ NHS_SEARCH = "https://www.jobs.nhs.uk/api/v1/search_xml"
 ORACLE_API = "https://{host}/hcmRestApi/resources/latest/"
 WORKDAY_SEARCHES = ["cyber", "security", "SOC", "graduate", "IT support"]
 
+# Search calls attempted per job board this run (one per page asked for; net.get_json may answer from its
+# cache, so this is an upper bound on real HTTP requests). Adzuna's free tier allows roughly 250/day.
+API_CALLS: dict[str, int] = {"adzuna": 0, "reed": 0}
+
 UK_WORDS = re.compile(r"\b(uk|u\.k\.|united kingdom|great britain|england|scotland|wales|northern ireland|"
                       r"london|manchester|salford|birmingham|leeds|bristol|edinburgh|glasgow|cardiff|belfast|"
                       r"liverpool|sheffield|newcastle|nottingham|cambridge|oxford|reading|cheltenham|milton keynes|"
@@ -75,9 +79,23 @@ def _dmy(s) -> date | None:
         return None
 
 
+REMOTE_PHRASES = re.compile(r"fully remote|100% remote|remote[- ]first|remote[- ]based|home[- ]based|work(ing)? from home|"
+                            r"work(ing)? remotely|remote (working|role|position|job|basis|contract|opportunity)|"
+                            r"(role|position|job) is remote|\(remote\)")
+HYBRID_PHRASES = re.compile(r"hybrid (working|role|position|job|basis|model|pattern|arrangement)|hybrid[,:]? \d|"
+                            r"\(hybrid\)|(role|position|job) is hybrid")
+
+
 def _remote(*texts) -> str:
-    t = " ".join(str(x or "") for x in texts).lower()
-    return "remote" if "remote" in t else "hybrid" if "hybrid" in t else ""
+    """remote / hybrid / "". Short fields (title, location) count on the word alone; long text (a description) needs a
+    working-pattern phrase, so "secure remote onboarding" or "hybrid cloud" don't make a job remote or hybrid."""
+    short = " ".join(str(x) for x in texts if x and len(str(x)) <= 60).lower()
+    long = " ".join(str(x) for x in texts if x and len(str(x)) > 60).lower()
+    if re.search(r"\bremote\b", short) or REMOTE_PHRASES.search(f"{short} {long}"):
+        return "remote"
+    if re.search(r"\bhybrid\b", short) or HYBRID_PHRASES.search(f"{short} {long}"):
+        return "hybrid"
+    return ""
 
 
 # ----------------------------------------------------------------- parsers
@@ -91,7 +109,8 @@ def parse_adzuna(it: dict) -> Job:
                contract_type=it.get("contract_type") or "", contract_time=it.get("contract_time") or "",
                posted=_iso_date(it.get("created")), description=_text(it.get("description")),
                apply_url=it.get("redirect_url") or "", category=(it.get("category") or {}).get("label", ""),
-               remote=_remote(it.get("title"), it.get("description"), loc))
+               remote=_remote(it.get("title"), it.get("description"), loc),
+               snippet_only=_text(it.get("description")).rstrip().endswith(("\u2026", "...")))
 
 
 def parse_reed(it: dict) -> Job:
@@ -100,7 +119,8 @@ def parse_reed(it: dict) -> Job:
                salary_min=_num(it.get("minimumSalary")), salary_max=_num(it.get("maximumSalary")),
                posted=_dmy(it.get("date")), closes=_dmy(it.get("expirationDate")),
                description=_text(it.get("jobDescription")), apply_url=it.get("jobUrl") or "",
-               remote=_remote(it.get("jobTitle"), it.get("locationName"), it.get("jobDescription")))
+               remote=_remote(it.get("jobTitle"), it.get("locationName"), it.get("jobDescription")),
+               snippet_only=True)                  # Reed search gives ~450 characters; reed_details fetches the rest
 
 
 def parse_greenhouse(it: dict, employer: str) -> Job:
@@ -322,16 +342,19 @@ def _oracle(net: Net, cp: dict, emp: str) -> list[tuple[Job, dict]] | None:
 
 # ----------------------------------------------------------------- fetchers (job boards)
 def adzuna_search(net: Net, cfg: dict, what: str, where: str = "", max_days: int | None = None) -> list[Job]:
+    """Adzuna search, in pages of 50. Terms in adzuna.title_only_terms match the job title only."""
     app_id, key = os.environ.get("ADZUNA_APP_ID"), os.environ.get("ADZUNA_APP_KEY")
     a = cfg.get("adzuna", {})
     if not a.get("enabled", True) or not (app_id and key):
         return []
     out, want = [], int(a.get("results_per_search", 100))
+    title_only = what.strip().lower() in {t.strip().lower() for t in a.get("title_only_terms") or []}
     for page in range(1, max(1, want // 50) + 1):
-        params = {"app_id": app_id, "app_key": key, "what": what, "results_per_page": 50,
+        params = {"app_id": app_id, "app_key": key, "title_only" if title_only else "what": what, "results_per_page": 50,
                   "max_days_old": max_days or a.get("max_days_old", 14), "sort_by": "date"}
         if where:
             params["where"] = where
+        API_CALLS["adzuna"] += 1
         body = net.get_json(ADZUNA_URL.format(page=page), params)
         items = (body or {}).get("results") or []
         out += [parse_adzuna(i) for i in items]
@@ -352,6 +375,7 @@ def reed_search(net: Net, cfg: dict, keywords: str, location: str = "", graduate
             params["locationName"] = location
         if graduate:
             params["graduate"] = "true"
+        API_CALLS["reed"] += 1
         body = net.get_json(REED_SEARCH, params, auth=(key, ""))
         items = (body or {}).get("results") or []
         out += [parse_reed(i) for i in items]
@@ -362,15 +386,23 @@ def reed_search(net: Net, cfg: dict, keywords: str, location: str = "", graduate
 
 
 def reed_details(net: Net, cfg: dict, jobs: list[Job]) -> None:
-    """Full description, contract type and the employer's own apply link for Reed jobs (capped)."""
+    """Full description, contract type and the employer's own apply link for Reed jobs, in the order given (put the
+    relevant ones first). max_detail_calls caps NEW requests only: adverts already in the cache don't count."""
     key = os.environ.get("REED_API_KEY")
     if not key:
         return
-    n = int(cfg.get("reed", {}).get("max_detail_calls", 150))
-    for j in [j for j in jobs if j.source == "Reed"][:n]:
-        d = net.get_json(REED_JOB.format(id=j.source_id), auth=(key, ""), ttl_hours=72) or {}
+    n, sent = int(cfg.get("reed", {}).get("max_detail_calls", 150)), 0
+    for j in [j for j in jobs if j.source == "Reed"]:
+        url = REED_JOB.format(id=j.source_id)
+        cached = net.has(url, ttl_hours=72) if hasattr(net, "has") else False
+        if not cached:
+            if sent >= n:
+                continue                           # stays snippet_only: scored with a "full advert not read" cap
+            sent += 1
+        d = net.get_json(url, auth=(key, ""), ttl_hours=72) or {}
         if d.get("jobDescription"):
             j.description = _text(d["jobDescription"])
+            j.snippet_only = False
         ct = (d.get("contractType") or "").lower()
         j.contract_type = ct or j.contract_type
         j.contract_time = "full_time" if d.get("fullTime") else "part_time" if d.get("partTime") else j.contract_time

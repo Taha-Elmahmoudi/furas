@@ -32,6 +32,7 @@ class Job:
     category: str = ""
     remote: str = ""             # remote / hybrid / ""
     cyber_employer: bool = False # from config: a cyber specialist, so most of its roles are cyber roles
+    snippet_only: bool = False   # only the start of the advert is known (Adzuna cuts descriptions short)
     # --- added by enrich / score / store ---
     key: str = ""
     other_links: list = field(default_factory=list)
@@ -58,6 +59,13 @@ class Job:
     first_seen: date | None = None
     new: bool = False
 
+    def __post_init__(self):
+        # a pay figure under £10 can't be a real hourly rate, day rate or salary (e.g. Adzuna's "£0-£5"): drop it
+        if self.salary_min is not None and self.salary_min < 10:
+            self.salary_min = None
+        if self.salary_max is not None and self.salary_max < 10:
+            self.salary_max = None
+
     @property
     def salary_text(self) -> str:
         lo, hi = self.salary_min, self.salary_max
@@ -75,11 +83,17 @@ def _norm(s: str) -> str:
     return re.sub(r"[^a-z0-9]+", " ", s).strip()
 
 
+def title_core(title: str, employer: str) -> str:
+    """Normalised title without a trailing "at <employer>" ("Cyber Security Engineer at iProov")."""
+    t, e = _norm(title), _norm(employer)
+    return t[: -len(f" at {e}")] if e and t.endswith(f" at {e}") else t
+
+
 def job_key(job: Job) -> str:
     """Same job from two sites -> same key: employer | title | town.
     (store.dedupe adds "#2" to the title part when one source posts two different jobs under the same title.)"""
     town = (job.location or "").split(",")[0]
-    return f"{_norm(job.employer)}|{_norm(job.title)}|{_norm(town)}"
+    return f"{_norm(job.employer)}|{title_core(job.title, job.employer)}|{_norm(town)}"
 
 
 def load_config(path: Path) -> dict:

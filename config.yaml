@@ -11,11 +11,14 @@ output_folder: output
 
 adzuna:                            # free key: developer.adzuna.com
   enabled: true
-  results_per_search: 100          # per search term (50 per page)
+  results_per_search: 250          # per search term (50 per page, so up to 5 calls a term)
   max_days_old: 14
+  # Terms listed here are matched against the job TITLE only, not the whole advert.
+  # Use it for broad phrases that otherwise bring back hundreds of unrelated ads.
+  title_only_terms: [cloud security]
 reed:                              # free key: reed.co.uk/developers/jobseeker
   enabled: true
-  results_per_search: 100
+  results_per_search: 250          # per search term (100 per call, so up to 3 calls a term)
   max_detail_calls: 300            # full descriptions fetched per run (cached)
 companies_house:                   # same free key as the LVS tool
   enabled: true
@@ -91,3 +94,23 @@ training_providers: [Netcom Training, Netcom Online Learning, ITOL Recruit, IT O
 alerts:
   enabled: true
   max_per_run: 5
+
+# Market tab: salary trends, salary spread and top employers from Adzuna (same free key), plus
+# Furas's own daily snapshots (skills, certifications, salaries). Cached a week; a few calls per role.
+market:
+  enabled: true
+  roles: [cyber security, soc analyst, security analyst, grc analyst, penetration tester, cloud security,
+          it support, data analyst]
+  areas: ["UK", "North West England", "London"]
+  months: 12
+  ttl_hours: 168
+  snapshot_days: 30          # how far back the "our own data" sections look
+
+# ITJobsWatch (itjobswatch.co.uk): UK IT job stats per role / skill, CC BY-NC-SA 4.0 (personal use,
+# "Source: IT Jobs Watch"). Read politely: a few pages, cached a week.
+itjobswatch:
+  enabled: true
+  terms: [SOC Analyst, Security Analyst, Cyber Security Analyst, GRC Analyst, Penetration Tester,   # site spellings
+          Splunk, Azure Sentinel, Python, CompTIA SecurityPlus, CISSP, Azure, AWS]
+  areas: [uk, north-west, london]
+  ttl_hours: 168

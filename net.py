@@ -33,10 +33,19 @@ class Net:
         """GET a text document such as XML or RSS. Cached like get_json."""
         return self._fetch("GET", url, params=params, ttl_hours=ttl_hours, as_json=False)
 
+    @staticmethod
+    def _key(method: str, url: str, params, body, as_json: bool) -> str:
+        return hashlib.sha256(json.dumps([method, url, params, body] if method == "POST" or not as_json
+                                         else [url, params], sort_keys=True).encode()).hexdigest()
+
+    def has(self, url: str, params: dict | None = None, ttl_hours: float = 12) -> bool:
+        """True when get_json(url, params) would be answered from the cache (no request sent)."""
+        row = self.db.execute("SELECT t FROM http WHERE k=?", (self._key("GET", url, params, None, True),)).fetchone()
+        return bool(row) and time.time() - row[0] < ttl_hours * 3600
+
     def _fetch(self, method: str, url: str, params=None, auth=None, body=None, ttl_hours: float = 12,
                as_json: bool = True):
-        k = hashlib.sha256(json.dumps([method, url, params, body] if method == "POST" or not as_json
-                                      else [url, params], sort_keys=True).encode()).hexdigest()
+        k = self._key(method, url, params, body, as_json)
         row = self.db.execute("SELECT v, t FROM http WHERE k=?", (k,)).fetchone()
         if row and time.time() - row[1] < ttl_hours * 3600:
             return json.loads(row[0])

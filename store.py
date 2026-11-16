@@ -27,21 +27,48 @@ def dedupe(jobs: list[Job]) -> list[Job]:
         if not cur:
             merged[j.key] = j
             continue
-        for f in ("salary_min", "salary_max", "lat", "lon", "posted", "closes", "contract_type", "contract_time",
-                  "remote", "category"):
-            if not getattr(cur, f) and getattr(j, f):
-                setattr(cur, f, getattr(j, f))
-        if len(j.description or "") > len(cur.description or ""):
-            cur.description = j.description
-        links = [j.apply_url, *j.other_links]
-        if j.source == "Career page" and j.apply_url and "Career page" not in cur.source:
-            links, cur.apply_url = [cur.apply_url, *j.other_links], j.apply_url   # the employer's own link wins
-        for link in links:
-            if link and link != cur.apply_url and link not in cur.other_links:
-                cur.other_links.append(link)
-        if cur.source != j.source and j.source not in cur.source:
-            cur.source = f"{cur.source} + {j.source}"
-    return _collapse_towns(list(merged.values()))
+        _merge(cur, j)
+    return _collapse_towns(_merge_uk_wide(list(merged.values())))
+
+
+UK_WIDE = {"", "uk", "united kingdom", "great britain", "england", "remote", "uk remote", "remote uk"}
+
+
+def _merge(cur: Job, j: Job) -> None:
+    """Fold copy j into record cur: fill gaps, keep the longest description and every link."""
+    for f in ("salary_min", "salary_max", "lat", "lon", "posted", "closes", "contract_type", "contract_time",
+          "remote", "category"):
+        if not getattr(cur, f) and getattr(j, f):
+            setattr(cur, f, getattr(j, f))
+    if len(j.description or "") > len(cur.description or ""):
+        cur.description = j.description
+    links = [j.apply_url, *j.other_links]
+    if j.source == "Career page" and j.apply_url and "Career page" not in cur.source:
+        links, cur.apply_url = [cur.apply_url, *j.other_links], j.apply_url   # the employer's own link wins
+    for link in links:
+        if link and link != cur.apply_url and link not in cur.other_links:
+            cur.other_links.append(link)
+    if cur.source != j.source and j.source not in cur.source:
+        cur.source = f"{cur.source} + {j.source}"
+    cur.snippet_only = cur.snippet_only and j.snippet_only      # one full-text copy is enough
+
+
+def _merge_uk_wide(jobs: list[Job]) -> list[Job]:
+    """A copy listed as just "UK" (no town) merges into the same employer + title in one real town, when it is
+    from another site or has the same wording: job boards often repost a town job as UK-wide."""
+    by_head: dict[str, list[Job]] = {}
+    for j in jobs:
+        by_head.setdefault(j.key.rsplit("|", 1)[0], []).append(j)
+    drop = set()
+    for group in by_head.values():
+        towns = [j for j in group if (j.location or "").split(",")[0].strip().lower() not in UK_WIDE]
+        if len(towns) != 1:
+            continue
+        for j in group:
+            if j is not towns[0] and (j.source != towns[0].source or _same_advert(towns[0], j)):
+                _merge(towns[0], j)
+                drop.add(id(j))
+    return [j for j in jobs if id(j) not in drop]
 
 
 def _sibling(seen: set[tuple[str, str]], j: Job) -> bool:
@@ -52,7 +79,7 @@ def _sibling(seen: set[tuple[str, str]], j: Job) -> bool:
 def _same_advert(a: Job, b: Job) -> bool:
     """Same wording = the same advert posted twice (CrowdStrike lists one role under several ids), so merge.
     Different wording under one title (Technology vs Cyber graduate stream) stays apart."""
-    norm = lambda s: " ".join((s or "").lower().split())[:600]
+    norm = lambda s: " ".join((s or "").lower().replace("\u2019", "'").split())[:600]
     return bool(a.description and b.description) and norm(a.description) == norm(b.description)
 
 

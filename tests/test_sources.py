@@ -55,3 +55,77 @@ def test_lever_country_respected():
     us = {"id": "1", "text": "Analyst", "country": "US", "categories": {"location": "Remote"}, "workplaceType": "remote"}
     gb = {"id": "2", "text": "Analyst", "country": "GB", "categories": {"location": "London"}}
     assert not career_job_is_uk(parse_lever(us, "X"), us) and career_job_is_uk(parse_lever(gb, "X"), gb)
+
+
+# ----------------------------------------------------------------- job-board paging, title_only, call counting
+class FakeNet:
+    """Answers each get_json with `sizes` results in turn (empty after that) and records the params sent."""
+    def __init__(self, sizes, key="results"):
+        self.sizes, self.key, self.calls = list(sizes), key, []
+
+    def get_json(self, url, params=None, auth=None, ttl_hours=12):
+        self.calls.append((url, dict(params or {})))
+        n = self.sizes.pop(0) if self.sizes else 0
+        return {self.key: [{"id": str(i), "jobId": i, "title": "T", "jobTitle": "T"} for i in range(n)]}
+
+
+def _keys(monkeypatch):
+    for k in ("ADZUNA_APP_ID", "ADZUNA_APP_KEY", "REED_API_KEY"):
+        monkeypatch.setenv(k, "x")
+
+
+def test_adzuna_paginates_to_250(monkeypatch):
+    from sources import adzuna_search
+    _keys(monkeypatch)
+    net = FakeNet([50] * 10)
+    jobs = adzuna_search(net, {"adzuna": {"results_per_search": 250}}, "soc analyst")
+    assert len(jobs) == 250 and len(net.calls) == 5
+    assert [u.rsplit("/", 1)[1] for u, _ in net.calls] == ["1", "2", "3", "4", "5"]
+
+
+def test_adzuna_stops_on_short_page(monkeypatch):
+    from sources import adzuna_search
+    _keys(monkeypatch)
+    net = FakeNet([50, 21])
+    assert len(adzuna_search(net, {"adzuna": {"results_per_search": 250}}, "soc analyst")) == 71
+    assert len(net.calls) == 2
+
+
+def test_reed_paginates_to_250(monkeypatch):
+    from sources import reed_search
+    _keys(monkeypatch)
+    net = FakeNet([100, 100, 50])
+    jobs = reed_search(net, {"reed": {"results_per_search": 250}}, "soc analyst")
+    assert len(jobs) == 250
+    assert [(p["resultsToTake"], p["resultsToSkip"]) for _, p in net.calls] == [(100, 0), (100, 100), (50, 200)]
+
+
+def test_reed_stops_on_short_page(monkeypatch):
+    from sources import reed_search
+    _keys(monkeypatch)
+    net = FakeNet([100, 30])
+    assert len(reed_search(net, {"reed": {"results_per_search": 250}}, "soc analyst")) == 130
+    assert len(net.calls) == 2
+
+
+def test_adzuna_title_only_terms(monkeypatch):
+    from sources import adzuna_search
+    _keys(monkeypatch)
+    cfg = {"adzuna": {"results_per_search": 50, "title_only_terms": ["cloud security"]}}
+    net = FakeNet([1])
+    adzuna_search(net, cfg, "Cloud Security")
+    p = net.calls[0][1]
+    assert p["title_only"] == "Cloud Security" and "what" not in p
+    net = FakeNet([1])
+    adzuna_search(net, cfg, "soc analyst")
+    p = net.calls[0][1]
+    assert p["what"] == "soc analyst" and "title_only" not in p
+
+
+def test_api_calls_counted(monkeypatch):
+    import sources
+    _keys(monkeypatch)
+    monkeypatch.setattr(sources, "API_CALLS", {"adzuna": 0, "reed": 0})
+    sources.adzuna_search(FakeNet([50, 10]), {"adzuna": {"results_per_search": 250}}, "soc")
+    sources.reed_search(FakeNet([100, 100, 50]), {"reed": {"results_per_search": 250}}, "soc")
+    assert sources.API_CALLS == {"adzuna": 2, "reed": 3}
